@@ -1,46 +1,37 @@
-import uuid
-from django.db import models
+from django.db import models 
 from django.contrib.auth.models import AbstractUser
 
-# Users model
 class User(AbstractUser):
     pass
 
- 
-# Task Model
 class Task(models.Model):
-    # Priority Choices
-    class priorityChoices(models.IntegerChoices):
-        HIGH = 1, 'high'
-        MEDIUM = 2,  'medium'
-        lOW = 3, 'high'
-
-    # Status Choices
-    class taskStatusChoices(models.TextChoices):
-        PENDING =  'pending','Pending'
-        IN_PROGRESS = 'in_progress', 'In_progress'
-        DONE = 'done', 'Done'
+    STATUS_CHOICES = [
+        ("UNASSIGNED", "Unassigned"),
+        ("IN_PROGRESS", "In Progress"),
+        ("DONE", "Completed"),
+        ("ARCHIVED", "Archived"),
+    ]
 
     title = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
-    due_date = models.DateField(null = True, blank = True)
-    created_at = models.DateTimeField(auto_now_add= True)
-    owner = models.ForeignKey(User, on_delete= models.CASCADE)
-    updated_at = models.DateTimeField(auto_now= True)
-    priority = models.IntegerField(
-        choices = priorityChoices.choices,
-        default = priorityChoices.MEDIUM
-    )
+    description = models.TextField(blank=True, null=False, default="")
     status = models.CharField(
-        max_length= 20,
-        choices = taskStatusChoices.choices,
-        default= taskStatusChoices.PENDING
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="UNASSIGNED",
+        db_comment="Can be UNASSIGNED, IN_PROGRESS, DONE, or ARCHIVED.",
     )
-
-# Comments Model
-class Comment(models.Model):
-    comment_id = models.UUIDField(primary_key=True, default= uuid.uuid4)
-    task = models.ForeignKey(Task, on_delete= models.CASCADE)
-    user = models.ForeignKey(User, on_delete= models.CASCADE)
-    content = models.CharField(max_length=500)
-    created_at = models.DateTimeField(auto_now_add= True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    creator = models.ForeignKey(
+        User, related_name="created_tasks", on_delete=models.CASCADE
+    )
+    owner = models.ForeignKey(
+        User,
+        related_name="owned_tasks",
+        on_delete=models.SET_NULL,
+        null=True,
+        db_comment="Foreign Key to the User who currently owns the task.",
+    )
+    
+    class Meta:
+        db_table_comment = "Holds information about task"
