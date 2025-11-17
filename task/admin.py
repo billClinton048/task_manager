@@ -1,7 +1,14 @@
 from django.contrib import admin
 from .models import  Task
 
+class TaskAdmin(admin.ModelAdmin):
+    list_display = ("title", "description", "status", "owner", "created_at", "updated_at")
+    list_filter = ("status",)
+    actions = ['mark_archived']
 
-# Register your models here.
+    def mark_archived(self, request, queryset):
+        queryset.update(status = 'ARCHIVED')
+    
+    mark_archived.short_description = "Mark selected tasks as archived"
 
-admin.site.register(Task)
+admin.site.register(Task, TaskAdmin) 
